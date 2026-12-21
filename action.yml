@@ -1,0 +1,67 @@
+name: 'Fluid Attacks MAST'
+description: 'Run mobile application security testing on Android apps with Fluid Attacks scanner'
+author: 'Fluid Attacks'
+
+branding:
+  icon: 'shield'
+  color: 'red'
+
+inputs:
+  scan_config_path:
+    description: >
+      Path to the YAML configuration file, relative to the repository root.
+      When not provided, the action runs with built-in defaults and scans every
+      ".apk" file in the repository.
+      The job fails if the file does not exist at the given path.
+    required: false
+    default: ''
+  group:
+    description: >
+      Fluid Attacks group to authenticate the scan as (passed as --group).
+      Required only for OpenID Connect; not needed with "api_token", which
+      already identifies the group. With OpenID Connect, grant the job
+      "permissions: id-token: write" and define a trust for the repository.
+      When credentials are unavailable, the scan runs unauthenticated.
+    required: false
+    default: ''
+  api_token:
+    description: >
+      Long-lived Group token, used when OIDC is not an option. Pass it from a
+      secret. Takes precedence over OIDC. Does not require the "group" input.
+    required: false
+    default: ''
+  strict:
+    description: >
+      Set to true if you want to break the build when the scanner finds any
+      vulnerability. The scan step does not fail by itself, you need to use the
+      "vulnerabilities_found" output. Overrides "strict" in the config file.
+      When empty, the config file decides.
+    required: false
+    default: ''
+  strictness_threshold:
+    description: >
+      Set to low, medium, high or critical if you want to break the build only
+      when the scanner finds vulnerabilities at or above that severity. The scan
+      step does not fail by itself, you need to use the "vulnerabilities_found"
+      output. Overrides the config file. When empty, the config file decides.
+    required: false
+    default: ''
+
+outputs:
+  skip:
+    description: 'Always false: MAST has no differential mode, so a scan is never skipped'
+  sarif_file:
+    description: >
+      Path to SARIF results file (if SARIF format selected). With
+      "apk.use_sast_analysis: true" in the config, it also holds the SAST
+      results of the decompiled code.
+  vulnerabilities_found:
+    description: >
+      true if the scanner found vulnerabilities that break the build according
+      to your configuration (strict, strictness_threshold), false otherwise,
+      including when neither is set. The scan step does not fail by itself:
+      use this output in a later step to break the build.
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'
